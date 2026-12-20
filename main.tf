@@ -4,23 +4,23 @@ provider "aws" {
 
 module "vpc" {
   source        = "github.com/ericdahl/tf-vpc"
-  admin_ip_cidr = "${var.admin_cidr}"
+  admin_ip_cidr = var.admin_cidr
 }
 
 resource "aws_network_interface" "static" {
-  subnet_id = "${module.vpc.subnet_private1}"
+  subnet_id = module.vpc.subnet_private1
 
   private_ips = ["10.0.101.4"]
 
-  tags {
-    Name = "${var.name}"
+  tags = {
+    Name = var.name
   }
 
   security_groups = [
-    "${module.vpc.sg_allow_egress}",
-    "${module.vpc.sg_allow_vpc}",
-    "${module.vpc.sg_allow_22}",
-    "${module.vpc.sg_allow_80}",
+    module.vpc.sg_allow_egress,
+    module.vpc.sg_allow_vpc,
+    module.vpc.sg_allow_22,
+    module.vpc.sg_allow_80,
   ]
 }
 
@@ -35,33 +35,33 @@ resource "aws_autoscaling_group" "default" {
 
   tag {
     key                 = "Name"
-    value               = "${var.name}"
+    value               = var.name
     propagate_at_launch = true
   }
 
   launch_template {
-    id      = "${aws_launch_template.default.id}"
+    id      = aws_launch_template.default.id
     version = "$Latest"
   }
 }
 
 resource "aws_launch_template" "default" {
-  name = "${var.name}"
+  name = var.name
 
-  image_id      = "${data.aws_ami.amazon_linux_2.image_id}"
+  image_id      = data.aws_ami.amazon_linux_2.image_id
   instance_type = "t3.small"
-  key_name      = "${var.key_name}"
+  key_name      = var.key_name
 
   monitoring {
     enabled = true
   }
 
-  tags {
-    Name = "${var.name}"
+  tags = {
+    Name = var.name
   }
 
   network_interfaces {
-    network_interface_id = "${aws_network_interface.static.id}"
+    network_interface_id = aws_network_interface.static.id
   }
 }
 
@@ -88,13 +88,13 @@ data "aws_ami" "amazon_linux_2" {
 }
 
 resource "aws_instance" "jumphost" {
-  ami                    = "${data.aws_ami.amazon_linux_2.image_id}"
+  ami                    = data.aws_ami.amazon_linux_2.image_id
   instance_type          = "t3.small"
-  subnet_id              = "${module.vpc.subnet_public1}"
-  vpc_security_group_ids = ["${module.vpc.sg_allow_22}", "${module.vpc.sg_allow_egress}"]
-  key_name               = "${var.key_name}"
+  subnet_id              = module.vpc.subnet_public1
+  vpc_security_group_ids = [module.vpc.sg_allow_22, module.vpc.sg_allow_egress]
+  key_name               = var.key_name
 
-  tags {
+  tags = {
     Name = "jumphost"
   }
 }
